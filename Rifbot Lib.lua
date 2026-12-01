@@ -276,13 +276,13 @@ end
 --> Class: 			Rifbot
 --> Params:
 -->					@addr - number address in memory to read. Remeber to add base address returned by Rifbot.getClientInfo().base
--->					@retn - (default = "dword") returns type. Try with "char[36]" - read string, "byte" - read 1 byte, 
--->						"ushort" - read 2 byte, "double" or "byte[4]" - direct read bytes.  
+-->					@retn - (default = "dword_ptr") returns type 4/8 bytes depend on arch. Try with "char[36]" - read string, "byte" - read 1 byte, 
+-->						"ushort" - read 2 byte, "dword" - read 4 byte "double" or "byte[4]" - direct read bytes.  
 --> Return: 		string containing memory value.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
 function Rifbot.MemoryRead(addr, retn)
 	if retn == nil then 
-		retn = "dword" 
+		retn = "dword_ptr" 
 	end
 	return memoryRead(addr, retn)	 
 end
@@ -294,13 +294,13 @@ end
 --> Params:
 -->					@addr - number address in memory to read. Remeber to add base address returned by Rifbot.getClientInfo().base
 -->					@value - data to write.
--->					@retn - (default = "dword") returns type. Try with "char[36]" - read string, "byte" - read 1 byte, 
--->						"ushort" - read 2 byte, "double" or "byte[4]" - direct read bytes.  
+-->					@retn - (default = "dword_ptr") returns type 4/8 bytes depend on arch.Try with "char[36]" - read string, "byte" - read 1 byte, 
+-->                     "ushort" - read 2 byte, "dword" - read 4 byte "double" or "byte[4]" - direct read bytes.  
 --> Return: 		boolean true or false.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
 function Rifbot.MemoryWrite(addr, value, retn)
 	if retn == nil then 
-		retn = "dword" 
+		retn = "dword_ptr" 
 	end
 	return memoryWrite(addr, value, retn)	 
 end
@@ -319,6 +319,18 @@ function Rifbot.PressKey(key, delay)
 		delay = math.random(200, 400) 
 	end
 	return pressKey(key, delay)	 
+end
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+--> Function:       Rifbot.ControlSend(input)
+--> Description:    Send command, key or string to game client window in background.
+--> Class:          Rifbot
+--> Params:
+-->                 @input - string command, example: "{DOWN}" - to press arrow down key, for more search web browser: auto it send function
+--> Return:         boolean true or false.
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+function Rifbot.ControlSend(input)
+    return controlSend(input)  
 end
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -343,7 +355,7 @@ function Rifbot.MouseClick(x, y, side, background)
 end
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
---> Function:		Rifbot.MouseClickDrag(x1, y2, x2, y2)
+--> Function:		Rifbot.MouseClickDrag(x1, y2, x2, y2, background)
 --> Description: 	Drag mouse from source to destination pos in background. 
 --> Class: 			Rifbot
 --> Params:
@@ -2246,12 +2258,10 @@ function Creature.iFunction(group, range, multifloor)
 	local self = Self.Position()
 	local selfID = Self.ID()
 	local selfName = Self.Name()
-	local distance = {x = 7, y = 5} 
-	if range >= 5 then
+	local distance = {x = screenMaxRangeX, y = screenMaxRangeY} 
+	if range > distance.y then
 		distance.x = range
-		if range <= 7 then 
-			distance.y = 5
-		else
+		if range > screenMaxRangeX then 
 			distance.y = range
 		end	
 	else
@@ -2346,12 +2356,12 @@ end
 --> Class: 			Creature
 --> Params:			
 -->					@creature table returned by Creature.getCreatures(special).
---> Return: 		On failure return number 10
+--> Return: 		On failure return number 20
 -->					On success return number distance
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
 function Creature.DistanceFromSelf(creature)
 	if type(creature) ~= "table" then
-		return 10
+		return 20
 	end
 	local self = Self.Position()
 	local absx = math.abs(creature.x - self.x)
@@ -2380,7 +2390,7 @@ function Creature.isOnScreen(creature)
 	if self.z ~= creature.z then
 		return false
 	end
-	if math.abs(creature.x - self.x) <= 7 and math.abs(creature.y - self.y) <= 5 then
+	if math.abs(creature.x - self.x) <= screenMaxRangeX and math.abs(creature.y - self.y) <= screenMaxRangeY then
 		return true
 	end
 	return false		
@@ -2602,7 +2612,7 @@ Container = {}
 --> Params:			
 -->					@index number 0-15
 --> Return: 		On failure: empty table.
--->					On success: table = {id = ?, name = ?, size = ?, amount = ?}		
+-->					On success: table = {index = ?, id = ?, name = ?, size = ?, amount = ?}		
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
 function Container.getInfo(index)
 	if index == nil or index > 15 then
